@@ -22,6 +22,7 @@ docs/
 - Publishing a post → writes directly to `posts.json` on GitHub via the Contents API (no CI needed).
 - Drafts live only in `localStorage` and are never pushed to GitHub until explicitly published.
 - Saving as draft removes the post from `posts.json` on GitHub if it was previously live.
+- Pasting an image into the Markdown editor uploads it immediately to `docs/images/blog/` through the GitHub Contents API and inserts a relative Markdown image link.
 - Markdown is rendered client-side with `marked.js` (loaded from jsDelivr CDN).
 
 ## Design system

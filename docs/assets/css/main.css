@@ -455,6 +455,15 @@ input:focus, textarea:focus { border-color: var(--accent); }
   min-height: 340px;
 }
 
+.editor-hint,
+.image-upload-msg {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.image-upload-msg:empty { display: none; }
+
 .btn {
   display: inline-flex;
   align-items: center;

@@ -72,6 +72,8 @@
               <textarea id="md-editor"
                 placeholder="Write in Markdown…&#10;&#10;## Heading&#10;&#10;**Bold**, *italic*, `code`&#10;&#10;- list item"
                 oninput="updatePreview()"></textarea>
+              <small class="editor-hint">Paste an image here to upload it and insert it into the post. Images upload immediately, even for drafts. Replace “Pasted image” with a description.</small>
+              <div id="image-upload-msg" class="image-upload-msg" role="status" aria-live="polite"></div>
             </div>
 
             <div class="btn-row">
@@ -259,8 +261,8 @@
       return res;
     }
 
-    async function ghPut(apiPath, content, sha, message) {
-      const body = { message, content: toB64(content), branch: getCfg().branch };
+    async function ghPut(apiPath, content, sha, message, encoded = false) {
+      const body = { message, content: encoded ? content : toB64(content), branch: getCfg().branch };
       if (sha) body.sha = sha;
       const res = await fetch(`https://api.github.com${apiPath}`, {
         method: 'PUT',
@@ -347,6 +349,80 @@
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     }
 
+    const IMAGE_TYPES = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/gif': 'gif',
+      'image/webp': 'webp'
+    };
+    let pendingImageUploads = 0;
+
+    async function uploadPastedImage(file) {
+      const ext = IMAGE_TYPES[file.type];
+      if (!ext) throw new Error('Paste a PNG, JPEG, GIF, or WebP image.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('Images must be 5 MB or smaller.');
+
+      const base64 = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result.split(',')[1]);
+        reader.onerror = () => reject(new Error('Could not read the pasted image.'));
+        reader.readAsDataURL(file);
+      });
+
+      const cfg = getCfg();
+      const filename = `${uid()}.${ext}`;
+      const directory = cfg.path.slice(0, cfg.path.lastIndexOf('/') + 1);
+      const path = `${directory}images/blog/${filename}`;
+      const res = await ghPut(
+        `/repos/${cfg.owner}/${cfg.repo}/contents/${path}`,
+        base64, null, `Add blog image ${filename}`, true
+      );
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || `GitHub ${res.status}`);
+      }
+      return `images/blog/${filename}`;
+    }
+
+    document.getElementById('md-editor').addEventListener('paste', async event => {
+      const files = Array.from(event.clipboardData?.items || [])
+        .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+        .map(item => item.getAsFile())
+        .filter(Boolean);
+      if (!files.length) return;
+      event.preventDefault();
+
+      const editor = event.currentTarget;
+      const msg = document.getElementById('image-upload-msg');
+      const markers = files.map(() => `<!-- image-upload-${uid()} -->`);
+      editor.setRangeText(markers.join('\n\n'), editor.selectionStart, editor.selectionEnd, 'end');
+      updatePreview();
+      pendingImageUploads += files.length;
+
+      for (let i = 0; i < files.length; i++) {
+        msg.textContent = `Uploading image ${i + 1} of ${files.length}…`;
+        msg.style.color = 'var(--muted)';
+        try {
+          const url = await uploadPastedImage(files[i]);
+          const start = editor.value.indexOf(markers[i]);
+          if (start !== -1) {
+            editor.setRangeText(`![Pasted image](${url})`, start, start + markers[i].length, 'preserve');
+            updatePreview();
+          }
+          msg.textContent = 'Image uploaded. It will appear on the live site after deployment.';
+          msg.style.color = '#6ee7b7';
+        } catch (error) {
+          const start = editor.value.indexOf(markers[i]);
+          if (start !== -1) editor.setRangeText('', start, start + markers[i].length, 'preserve');
+          updatePreview();
+          msg.textContent = `Image upload failed: ${error.message}`;
+          msg.style.color = 'var(--danger)';
+        } finally {
+          pendingImageUploads--;
+        }
+      }
+    });
+
     function fmtDate(iso) {
       return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
     }
@@ -374,6 +450,7 @@
     //  SAVE / PUBLISH
     // ════════════════════════════════
     async function savePost(forceDraft) {
+      if (pendingImageUploads) { alert('Please wait for image uploads to finish.'); return; }
       const title  = document.getElementById('post-title').value.trim();
       const date   = document.getElementById('post-date').value;
       const body   = document.getElementById('md-editor').value.trim();
