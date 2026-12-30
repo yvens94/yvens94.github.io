@@ -7,8 +7,9 @@ All site files live in `docs/`. There is no build step — everything is plain H
 ## File map
 ```
 docs/
-  index.html       — Blog listing page (fetches posts.json, renders post cards + modal)
-  about.html       — Bio/profile page with social links
+  index.html       — Landing page with bio/profile and social links
+  blog.html        — Blog listing page (fetches posts.json, renders post cards + modal)
+  about.html       — Legacy bio/profile page
   admin.html       — CMS: create/edit/publish/delete posts, manage bio & settings
   posts.json       — Flat JSON array of published posts (source of truth for the blog)
   assets/css/main.css  — Single shared stylesheet (dark theme, all pages)
@@ -32,7 +33,7 @@ docs/
 
 ## Key conventions
 - No build tools, no npm, no bundler. Edit HTML/CSS/JS directly.
-- All three pages share `assets/css/main.css` — changes there affect every page.
+- All pages share `assets/css/main.css` — changes there affect every page.
 - Social icon SVGs are inline (no icon font or sprite sheet).
 - CSS attribute selectors (`[href*="linkedin"]`, etc.) are used to brand social buttons by platform — do not add classes to individual anchors for this purpose.
 - Bio and display name are stored in `localStorage` under the key `jya_bio` and read dynamically; they are not hard-coded in the HTML.

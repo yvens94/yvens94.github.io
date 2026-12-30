@@ -167,6 +167,45 @@ header nav a.nav-active { color: #fff; font-weight: 600; }
   line-height: 1.85;
 }
 
+.blog-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1.6rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.blog-cta p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--text);
+}
+
+.blog-cta a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--bg);
+  font-size: 0.9rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.blog-cta a:hover,
+.blog-cta a:focus-visible {
+  background: var(--accent2);
+  color: var(--bg);
+}
+
 /* ===== SOCIAL ICONS ===== */
 .socials {
   display: flex;
