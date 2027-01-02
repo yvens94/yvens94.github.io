@@ -22,7 +22,6 @@
         Sign in
       </button>
       <div class="auth-error" id="auth-error"></div>
-      <div class="auth-note" id="auth-note"></div>
     </form>
   </div>
 
@@ -191,15 +190,8 @@
     }
 
     async function checkSession() {
-      const note = document.getElementById('auth-note');
       try {
         const data = await apiFetch('/api/session');
-        if (!data.configured && Array.isArray(data.missing) && data.missing.length) {
-          note.textContent = 'Setup needed: add these Secrets in Cloudflare → ' + data.missing.join(', ');
-          note.style.display = 'block';
-        } else {
-          note.style.display = 'none';
-        }
         if (data.authenticated) showAdmin();
         else showAuth();
       } catch {

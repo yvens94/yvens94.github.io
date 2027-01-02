@@ -312,13 +312,8 @@ async function handleApi(request, env, url) {
   }
 
   if (path === '/api/session' && method === 'GET') {
-    const missing = getMissingEnv(cfg);
     const authenticated = await isAuthenticated(request, cfg);
-    return json({
-      authenticated,
-      configured: missing.length === 0,
-      missing,
-    });
+    return json({ authenticated });
   }
 
   if (path === '/api/login' && method === 'POST') {
