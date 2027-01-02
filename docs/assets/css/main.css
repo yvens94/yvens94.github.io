@@ -258,6 +258,7 @@ header nav a.nav-active {
 
 /* Subtle brand accent on hover via href attribute selectors */
 .socials a[href*="linkedin"]:hover   { background: #0A66C2; border-color: #0A66C2; color: #fff; }
+.socials a[href*="github"]:hover     { background: #24292f; border-color: #444c56; color: #fff; }
 .socials a[href*="x.com"]:hover,
 .socials a[href*="twitter"]:hover    { background: #000; border-color: #555; color: #fff; }
 .socials a[href*="instagram"]:hover  { background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888); border-color: transparent; color: #fff; }
