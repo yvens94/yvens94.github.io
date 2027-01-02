@@ -167,6 +167,10 @@ header nav a.nav-active { color: #fff; font-weight: 600; }
   line-height: 1.85;
 }
 
+.about-text #bio-body p + p {
+  margin-top: 1rem;
+}
+
 .blog-cta {
   display: flex;
   align-items: center;

@@ -42,7 +42,6 @@ function getConfig(env) {
 function getMissingEnv(cfg) {
   const missing = [];
   if (!cfg.adminPassword) missing.push('ADMIN_PASSWORD');
-  if (!cfg.sessionSecret) missing.push('SESSION_SECRET');
   if (!cfg.token) missing.push('GITHUB_TOKEN');
   return missing;
 }
@@ -176,10 +175,21 @@ function isSameOrigin(request, requestUrl) {
   }
 }
 
+async function getSessionSecret(cfg) {
+  if (cfg.sessionSecret) return cfg.sessionSecret;
+  if (!cfg.adminPassword || !cfg.token) return '';
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    encoder.encode(`jya_session_v1:${cfg.adminPassword}:${cfg.token}`)
+  );
+  return base64UrlEncode(new Uint8Array(digest));
+}
+
 async function isAuthenticated(request, cfg) {
-  if (!cfg.sessionSecret) return false;
+  const secret = await getSessionSecret(cfg);
+  if (!secret) return false;
   const token = getCookie(request, SESSION_COOKIE);
-  return verifySessionToken(token, cfg.sessionSecret);
+  return verifySessionToken(token, secret);
 }
 
 function uid() {
@@ -334,7 +344,7 @@ async function handleApi(request, env, url) {
     if (!password || !(await constantTimeEqual(password, cfg.adminPassword))) {
       return json({ error: 'Incorrect password.' }, 401);
     }
-    const token = await createSessionToken(cfg.sessionSecret);
+    const token = await createSessionToken(await getSessionSecret(cfg));
     return json(
       { ok: true },
       200,

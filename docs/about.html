@@ -45,12 +45,13 @@
          <img class="about-avatar" src="images/me%20dataanalyst.jpg" alt="Jean Yvens" /> 
         <div class="about-text">
           <h1 id="bio-name">Jean Yvens Alberus</h1>
-          <div class="tagline" id="bio-tagline">Data Scientist &mdash; ML &bull; Deep Learning &bull; MLOps &bull; AWS</div>
-          <p id="bio-body">
-            In the realm of Data Science and Machine Learning, my journey began with a deep dive into genomic data mining during my master's program.
-            Equipped with Python and SQL proficiency, I'm passionate about crafting intelligent systems that drive impactful results.
-            I thrive on challenges and am excited to keep pushing the boundaries of what's possible in Data Science.
-          </p>
+          <div class="tagline" id="bio-tagline">Engineer at Meta &mdash; Production AI &bull; Systems &bull; Data</div>
+          <div id="bio-body">
+            <p>I'm an engineer focused on building intelligent systems that hold up in the real world—from production AI, recommendations, and agentic workflows to evaluation pipelines and the infrastructure behind them.</p>
+            <p>I currently work at Meta in Trust and Safety within Global Response Operations (Risk &amp; Intelligence). My role sits at the intersection of operations, software, data, analytics, and AI engineering. Depending on the problem, that means building pipelines to detect harmful content, developing internal tools and data platforms, shipping AI-powered workflows, evaluating and red-teaming LLMs, or designing systems that help teams make better decisions at scale.</p>
+            <p>Outside of work, I'm pursuing a Master's in Computer Science at Georgia Tech, going deeper into operating systems, distributed systems, and machine learning. I also spend a lot of time building products and experimenting with AI—from recommendation and computer vision projects to agents and LLM applications.</p>
+            <p>My path here wasn't exactly linear. I grew up in Haiti, studied in Mexico, and started my career much closer to biology than computer science. My first master's was in Bioprospection, and my research focused on computational genomics.</p>
+          </div>
 
           <div class="blog-cta">
             <p>Thoughts on what I’m learning, building, and exploring.</p>
@@ -101,8 +102,8 @@
 
     const DEFAULT_BIO = {
       name:    'Jean Yvens Alberus',
-      tagline: 'Data Scientist — ML · Deep Learning · MLOps · AWS',
-      body:    "In the realm of Computer Science and Machine Learning, my journey began with a deep dive into genomic data mining during my master's program. Equipped with Python and SQL proficiency, I'm passionate about crafting intelligent systems that drive impactful results. I thrive on challenges and am excited to keep pushing the boundaries of what's possible in Data Science."
+      tagline: 'Engineer at Meta — Production AI · Systems · Data',
+      body:    "I'm an engineer focused on building intelligent systems that hold up in the real world—from production AI, recommendations, and agentic workflows to evaluation pipelines and the infrastructure behind them.\n\nI currently work at Meta in Trust and Safety within Global Response Operations (Risk & Intelligence). My role sits at the intersection of operations, software, data, analytics, and AI engineering. Depending on the problem, that means building pipelines to detect harmful content, developing internal tools and data platforms, shipping AI-powered workflows, evaluating and red-teaming LLMs, or designing systems that help teams make better decisions at scale.\n\nOutside of work, I'm pursuing a Master's in Computer Science at Georgia Tech, going deeper into operating systems, distributed systems, and machine learning. I also spend a lot of time building products and experimenting with AI—from recommendation and computer vision projects to agents and LLM applications.\n\nMy path here wasn't exactly linear. I grew up in Haiti, studied in Mexico, and started my career much closer to biology than computer science. My first master's was in Bioprospection, and my research focused on computational genomics."
     };
 
     function applyBio(bio) {
@@ -110,7 +111,13 @@
       document.getElementById('bio-name').textContent    = data.name;
       document.getElementById('header-name').textContent = data.name;
       document.getElementById('bio-tagline').textContent = data.tagline;
-      document.getElementById('bio-body').textContent    = data.body;
+      const bodyEl = document.getElementById('bio-body');
+      bodyEl.textContent = '';
+      data.body.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).forEach(text => {
+        const p = document.createElement('p');
+        p.textContent = text;
+        bodyEl.appendChild(p);
+      });
       document.title = data.name + ' — About';
     }
 
