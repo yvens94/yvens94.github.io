@@ -11,12 +11,12 @@ worker.js            — Password/cookie auth + GitHub Contents API proxy for /a
 drafts.json          — Private draft store (outside docs/, never publicly served)
 docs/
   .nojekyll          — Disables legacy Jekyll builds on GitHub Pages
-  index.html         — Landing page with bio/profile and social links
-  blog.html          — Blog listing page (fetches posts.json, renders post cards + modal)
-  about.html         — Legacy bio/profile page
+  index.html         — Combined homepage: bio/profile, social links, blog listing + search + modal
+  blog.html          — Redirect to index.html#blog (preserves ?post= links)
+  about.html         — Redirect to index.html
   admin.html         — CMS: password login, create/edit/publish/draft/delete posts, upload images, edit bio
   posts.json         — Flat JSON array of published posts (source of truth for the live blog)
-  bio.json           — Public bio/display name/tagline loaded by index.html, about.html, and blog.html
+  bio.json           — Public bio/display name/tagline loaded by index.html
   assets/css/main.css  — Single shared stylesheet (dark theme, all pages)
   images/            — Profile photo and blog images (images/blog/)
 ```
