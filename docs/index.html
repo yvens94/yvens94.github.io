@@ -98,20 +98,29 @@
 
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    const BIO_KEY = 'jya_bio';
     const DEFAULT_BIO = {
       name:    'Jean Yvens Alberus',
       tagline: 'Data Scientist — ML · Deep Learning · MLOps · AWS',
       body:    "In the realm of Computer Science and Machine Learning, my journey began with a deep dive into genomic data mining during my master's program. Equipped with Python and SQL proficiency, I'm passionate about crafting intelligent systems that drive impactful results. I thrive on challenges and am excited to keep pushing the boundaries of what's possible in Data Science."
     };
 
-    function loadBio() {
-      const bio = JSON.parse(localStorage.getItem(BIO_KEY) || 'null') || DEFAULT_BIO;
-      document.getElementById('bio-name').textContent    = bio.name;
-      document.getElementById('header-name').textContent = bio.name;
-      document.getElementById('bio-tagline').textContent = bio.tagline;
-      document.getElementById('bio-body').textContent    = bio.body;
-      document.title = bio.name + ' — About';
+    function applyBio(bio) {
+      const data = Object.assign({}, DEFAULT_BIO, bio || {});
+      document.getElementById('bio-name').textContent    = data.name;
+      document.getElementById('header-name').textContent = data.name;
+      document.getElementById('bio-tagline').textContent = data.tagline;
+      document.getElementById('bio-body').textContent    = data.body;
+      document.title = data.name + ' — About';
+    }
+
+    async function loadBio() {
+      try {
+        const res = await fetch('bio.json?t=' + Date.now());
+        if (!res.ok) throw new Error();
+        applyBio(await res.json());
+      } catch {
+        applyBio(DEFAULT_BIO);
+      }
     }
     loadBio();
   </script>

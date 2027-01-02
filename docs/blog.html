@@ -67,12 +67,23 @@
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
 
-    const storedBio = JSON.parse(localStorage.getItem('jya_bio') || 'null');
-    if (storedBio && storedBio.name) {
-      document.getElementById('header-name').textContent = storedBio.name;
-      document.title = storedBio.name + ' — Blog';
+    let baseTitle = document.title;
+
+    async function loadBio() {
+      try {
+        const res = await fetch('bio.json?t=' + Date.now());
+        if (!res.ok) return;
+        const bio = await res.json();
+        if (bio && bio.name) {
+          document.getElementById('header-name').textContent = bio.name;
+          baseTitle = bio.name + ' — Blog';
+          if (!document.getElementById('modal').classList.contains('open')) {
+            document.title = baseTitle;
+          }
+        }
+      } catch {}
     }
-    const baseTitle = document.title;
+    loadBio();
 
     let allPosts = [];
 

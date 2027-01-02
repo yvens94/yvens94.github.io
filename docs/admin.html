@@ -10,19 +10,20 @@
 
   <!-- ══ AUTH SCREEN ══ -->
   <div class="auth-screen" id="auth-screen">
-    <div class="auth-box">
+    <form class="auth-box" id="login-form" onsubmit="tryLogin(event)">
       <h2>Admin</h2>
-      <p>Enter your GitHub Personal Access Token to continue.<br/>
-         The token is stored only in your browser — never in the code.</p>
+      <p>Sign in with your admin password.<br/>
+         Your posts, drafts, and bio sync automatically with GitHub.</p>
       <div class="form-group" style="text-align:left;margin-bottom:0.8rem;">
-        <input type="password" id="pat-input" placeholder="ghp_xxxxxxxxxxxx"
-               onkeydown="if(event.key==='Enter')tryLogin()" />
+        <input type="text" name="username" value="admin" autocomplete="username" style="display:none;" aria-hidden="true" tabindex="-1" />
+        <input type="password" id="password-input" placeholder="Admin password" autocomplete="current-password" required />
       </div>
-      <button class="btn" onclick="tryLogin()" style="width:100%;justify-content:center;" id="login-btn">
-        Connect
+      <button class="btn" type="submit" style="width:100%;justify-content:center;" id="login-btn">
+        Sign in
       </button>
       <div class="auth-error" id="auth-error"></div>
-    </div>
+      <div class="auth-note" id="auth-note"></div>
+    </form>
   </div>
 
   <!-- ══ ADMIN UI ══ -->
@@ -42,8 +43,7 @@
     <div style="border-bottom:1px solid var(--border);">
       <div class="container" style="display:flex;gap:0;">
         <button class="admin-tab active" id="tab-posts" onclick="switchTab('posts')">Blog Posts</button>
-        <button class="admin-tab" id="tab-bio"   onclick="switchTab('bio')">Bio &amp; Profile</button>
-        <button class="admin-tab" id="tab-settings" onclick="switchTab('settings')">Settings</button>
+        <button class="admin-tab" id="tab-bio" onclick="switchTab('bio')">Bio &amp; Profile</button>
       </div>
     </div>
 
@@ -58,37 +58,41 @@
             <input type="hidden" id="edit-id" />
 
             <div class="form-group">
-              <label>Title</label>
-              <input type="text" id="post-title" placeholder="Post title…" oninput="updatePreview()" />
+              <label for="post-title">Title</label>
+              <input type="text" id="post-title" placeholder="Post title…" oninput="markDirty();updatePreview()" />
             </div>
 
             <div class="form-group">
-              <label>Date</label>
-              <input type="date" id="post-date" oninput="updatePreview()" />
+              <label for="post-date">Date</label>
+              <input type="date" id="post-date" oninput="markDirty();updatePreview()" />
             </div>
 
             <div class="form-group">
-              <label>Content (Markdown)</label>
+              <div class="editor-label-row">
+                <label for="md-editor">Content (Markdown)</label>
+                <label class="btn secondary upload-img-btn" for="image-file-input">+ Upload image</label>
+                <input type="file" id="image-file-input" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden />
+              </div>
               <textarea id="md-editor"
                 placeholder="Write in Markdown…&#10;&#10;## Heading&#10;&#10;**Bold**, *italic*, `code`&#10;&#10;- list item"
-                oninput="updatePreview()"></textarea>
-              <small class="editor-hint">Paste an image here to upload it and insert it into the post. Images upload immediately, even for drafts. Replace “Pasted image” with a description.</small>
+                oninput="markDirty();updatePreview()"></textarea>
+              <small class="editor-hint">Paste an image or tap “+ Upload image” to upload it straight to GitHub (max 5 MB). Replace “Pasted image” with a description.</small>
               <div id="image-upload-msg" class="image-upload-msg" role="status" aria-live="polite"></div>
             </div>
 
             <div class="btn-row">
               <button class="btn" id="publish-btn" onclick="savePost(false)">&#10003; Publish</button>
-              <button class="btn secondary" onclick="savePost(true)">Save Draft</button>
-              <button class="btn secondary" onclick="resetForm()">&#10005; Clear</button>
+              <button class="btn secondary" id="draft-btn" onclick="savePost(true)">Save Draft</button>
+              <button class="btn secondary" onclick="resetForm(true)">&#10005; Clear</button>
             </div>
 
-            <div id="save-msg" style="font-size:0.82rem;display:none;"></div>
+            <div id="save-msg" style="font-size:0.82rem;display:none;" role="status" aria-live="polite"></div>
 
             <div style="display:flex;align-items:center;justify-content:space-between;margin-top:1.5rem;margin-bottom:0.6rem;">
               <span class="section-label" style="margin:0;">All Posts</span>
-              <button class="btn secondary" id="sync-btn" onclick="syncAllToGitHub()" style="padding:0.25rem 0.7rem;font-size:0.78rem;">&#8593; Sync to GitHub</button>
+              <button class="btn secondary" id="refresh-btn" onclick="loadState()" style="padding:0.25rem 0.7rem;font-size:0.78rem;">&#8635; Refresh</button>
             </div>
-            <div id="sync-msg" style="font-size:0.82rem;display:none;margin-bottom:0.5rem;"></div>
+            <div id="sync-msg" style="font-size:0.82rem;display:none;margin-bottom:0.5rem;" role="status" aria-live="polite"></div>
             <div class="posts-list-admin" id="admin-post-list"></div>
           </div>
 
@@ -104,298 +108,218 @@
 
       <!-- ── BIO ── -->
       <div id="panel-bio" style="display:none;max-width:640px;">
+        <p style="color:var(--muted);font-size:0.88rem;margin-bottom:1.2rem;">
+          Updates <code>docs/bio.json</code> in GitHub so all visitors see your changes after deployment (~15–30s).
+        </p>
         <div class="form-group" style="margin-bottom:0.8rem;">
-          <label>Display Name</label>
+          <label for="bio-name-input">Display Name</label>
           <input type="text" id="bio-name-input" placeholder="Your name" />
         </div>
         <div class="form-group" style="margin-bottom:0.8rem;">
-          <label>Tagline</label>
+          <label for="bio-tagline-input">Tagline</label>
           <input type="text" id="bio-tagline-input" placeholder="e.g. Data Scientist — ML · AWS" />
         </div>
         <div class="form-group" style="margin-bottom:1rem;">
-          <label>Bio</label>
+          <label for="bio-body-input">Bio</label>
           <textarea id="bio-body-input" rows="6" placeholder="Write a short bio…" style="resize:vertical;"></textarea>
         </div>
         <div class="btn-row">
-          <button class="btn" onclick="saveBio()">&#10003; Save Bio</button>
+          <button class="btn" id="bio-save-btn" onclick="saveBio()">&#10003; Save Bio</button>
           <button class="btn secondary" onclick="loadBioIntoForm()">&#8635; Reset</button>
         </div>
-        <div id="bio-save-msg" style="font-size:0.82rem;color:#6ee7b7;margin-top:0.6rem;display:none;">Bio saved!</div>
+        <div id="bio-save-msg" style="font-size:0.82rem;margin-top:0.6rem;display:none;" role="status" aria-live="polite"></div>
       </div><!-- /panel-bio -->
-
-      <!-- ── SETTINGS ── -->
-      <div id="panel-settings" style="display:none;max-width:560px;">
-        <p style="color:var(--muted);font-size:0.9rem;margin-bottom:1.5rem;">
-          These tell the admin where to write <code>posts.json</code> in your repo.
-          Your PAT is stored only in your browser.
-        </p>
-        <div class="form-group" style="margin-bottom:0.8rem;">
-          <label>GitHub Owner</label>
-          <input type="text" id="cfg-owner" />
-        </div>
-        <div class="form-group" style="margin-bottom:0.8rem;">
-          <label>Repository</label>
-          <input type="text" id="cfg-repo" />
-        </div>
-        <div class="form-group" style="margin-bottom:0.8rem;">
-          <label>Branch</label>
-          <input type="text" id="cfg-branch" />
-        </div>
-        <div class="form-group" style="margin-bottom:0.8rem;">
-          <label>File path</label>
-          <input type="text" id="cfg-path" />
-        </div>
-        <div class="form-group" style="margin-bottom:1rem;">
-          <label>Personal Access Token</label>
-          <input type="password" id="cfg-pat" placeholder="ghp_xxxxxxxxxxxx" />
-        </div>
-        <div class="btn-row">
-          <button class="btn" onclick="saveSettings()">&#10003; Save Settings</button>
-        </div>
-        <div id="cfg-msg" style="font-size:0.82rem;color:#6ee7b7;margin-top:0.6rem;display:none;">Settings saved!</div>
-      </div><!-- /panel-settings -->
 
     </div>
   </div><!-- /admin-ui -->
 
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script>
-    // ════════════════════════════════
-    //  CONFIG
-    // ════════════════════════════════
-    const CFG_KEY   = 'jya_github';
-    const STORE_KEY = 'jya_posts';
-    const BIO_KEY   = 'jya_bio';
-
-    const DEFAULTS = {
-      owner:  'yvens94',
-      repo:   'yvens94.github.io',
-      branch: 'main',
-      path:   'docs/posts.json'
+    const DEFAULT_BIO = {
+      name:    'Jean Yvens Alberus',
+      tagline: 'Data Scientist — ML · Deep Learning · MLOps · AWS',
+      body:    "In the realm of Computer Science and Machine Learning, my journey began with a deep dive into genomic data mining during my master's program. Equipped with Python and SQL proficiency, I'm passionate about crafting intelligent systems that drive impactful results. I thrive on challenges and am excited to keep pushing the boundaries of what's possible in Data Science."
     };
 
-    function getCfg() {
-      return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(CFG_KEY) || '{}'));
-    }
+    const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 
-    function getPAT() {
-      return getCfg().pat || '';
-    }
+    let publishedPosts = [];
+    let draftPosts = [];
+    let currentBio = Object.assign({}, DEFAULT_BIO);
+    let pendingImageUploads = 0;
+    let isDirty = false;
+    const previewImageMap = new Map();
 
     // ════════════════════════════════
-    //  AUTH — PAT is the password
+    //  API HELPER
     // ════════════════════════════════
-    async function tryLogin() {
-      const pat = document.getElementById('pat-input').value.trim();
-      if (!pat) return;
-
-      const btn = document.getElementById('login-btn');
-      const err = document.getElementById('auth-error');
-      btn.textContent = 'Connecting…';
-      btn.disabled = true;
-      err.style.display = 'none';
-
-      const cfg = getCfg();
-      const res = await fetch(
-        `https://api.github.com/repos/${cfg.owner}/${cfg.repo}`,
-        { headers: { Authorization: `token ${pat}`, Accept: 'application/vnd.github.v3+json' } }
-      );
-
-      btn.textContent = 'Connect';
-      btn.disabled = false;
-
-      if (res.status === 200 || res.status === 301) {
-        const stored = getCfg();
-        stored.pat = pat;
-        localStorage.setItem(CFG_KEY, JSON.stringify(stored));
-        sessionStorage.setItem('jya_auth', '1');
-        showAdmin();
-      } else {
-        err.textContent = res.status === 401 ? 'Invalid token.' : `GitHub error ${res.status}.`;
-        err.style.display = 'block';
+    async function apiFetch(url, options = {}) {
+      const res = await fetch(url, { credentials: 'same-origin', ...options });
+      let data = null;
+      try { data = await res.json(); } catch {}
+      if (res.status === 401 && url !== '/api/login' && url !== '/api/session') {
+        showAuth('Your session expired. Please sign in again.');
+        throw new Error('Unauthorized');
       }
+      if (!res.ok) {
+        throw new Error((data && data.error) || `Request failed (${res.status})`);
+      }
+      return data;
     }
 
-    function logout() {
-      sessionStorage.removeItem('jya_auth');
-      // clear PAT from cfg
-      const cfg = getCfg();
-      delete cfg.pat;
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-      location.reload();
+    // ════════════════════════════════
+    //  AUTH
+    // ════════════════════════════════
+    function showAuth(errorText = '') {
+      document.getElementById('admin-ui').style.display = 'none';
+      document.getElementById('auth-screen').style.display = 'flex';
+      const err = document.getElementById('auth-error');
+      if (errorText) {
+        err.textContent = errorText;
+        err.style.display = 'block';
+      } else {
+        err.style.display = 'none';
+      }
     }
 
     function showAdmin() {
       document.getElementById('auth-screen').style.display = 'none';
       document.getElementById('admin-ui').style.display = 'block';
       setTodayDate();
-      renderAdminList();
       updatePreview();
+      loadState();
     }
 
-    // Auto-login if PAT already stored this session
-    if (sessionStorage.getItem('jya_auth') === '1' && getPAT()) showAdmin();
-
-    // ════════════════════════════════
-    //  GITHUB API
-    // ════════════════════════════════
-    // Unicode-safe base64
-    function toB64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = '';
-      bytes.forEach(b => bin += String.fromCharCode(b));
-      return btoa(bin);
-    }
-
-    function fromB64(b64) {
-      const bin = atob(b64.replace(/\n/g, ''));
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return new TextDecoder().decode(bytes);
-    }
-
-    async function ghGet(apiPath) {
-      const res = await fetch(`https://api.github.com${apiPath}`, {
-        headers: { Authorization: `token ${getPAT()}`, Accept: 'application/vnd.github.v3+json' }
-      });
-      return res;
-    }
-
-    async function ghPut(apiPath, content, sha, message, encoded = false) {
-      const body = { message, content: encoded ? content : toB64(content), branch: getCfg().branch };
-      if (sha) body.sha = sha;
-      const res = await fetch(`https://api.github.com${apiPath}`, {
-        method: 'PUT',
-        headers: {
-          Authorization: `token ${getPAT()}`,
-          Accept: 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(body)
-      });
-      return res;
-    }
-
-    async function getPostsJsonSha() {
-      const cfg = getCfg();
-      const res = await ghGet(`/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${cfg.branch}`);
-      if (res.status === 404) return null;          // file doesn't exist yet
-      if (!res.ok) throw new Error(`GitHub ${res.status}`);
-      const data = await res.json();
-      return data.sha;
-    }
-
-    // Read current posts.json from GitHub → { posts, sha }
-    async function readGitHubPosts() {
-      const cfg = getCfg();
-      const res = await ghGet(`/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}?ref=${cfg.branch}`);
-      if (res.status === 404) return { posts: [], sha: null };
-      if (!res.ok) throw new Error(`GitHub ${res.status}`);
-      const data = await res.json();
-      let posts = [];
-      try { posts = JSON.parse(fromB64(data.content)); } catch {}
-      return { posts, sha: data.sha };
-    }
-
-    // Write a list of posts directly to GitHub (low-level)
-    async function writeGitHubPosts(posts, sha) {
-      const cfg = getCfg();
-      const res = await ghPut(
-        `/repos/${cfg.owner}/${cfg.repo}/contents/${cfg.path}`,
-        JSON.stringify(posts, null, 2), sha,
-        `Update posts.json (${new Date().toISOString().slice(0,10)})`
-      );
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.message || `GitHub ${res.status}`);
+    async function checkSession() {
+      const note = document.getElementById('auth-note');
+      try {
+        const data = await apiFetch('/api/session');
+        if (!data.configured && Array.isArray(data.missing) && data.missing.length) {
+          note.textContent = 'Setup needed: add these Secrets in Cloudflare → ' + data.missing.join(', ');
+          note.style.display = 'block';
+        } else {
+          note.style.display = 'none';
+        }
+        if (data.authenticated) showAdmin();
+        else showAuth();
+      } catch {
+        showAuth('Could not reach the backend API. Make sure this site is deployed on Cloudflare Workers.');
       }
     }
 
-    // Merge one or more posts INTO GitHub (never overwrites unrelated posts)
-    async function mergePostsToGitHub(postsToMerge) {
-      const { posts: ghPosts, sha } = await readGitHubPosts();
-      for (const post of postsToMerge) {
-        const idx = ghPosts.findIndex(p => p.id === post.id);
-        if (idx > -1) ghPosts[idx] = post;
-        else ghPosts.push(post);
+    async function tryLogin(event) {
+      event.preventDefault();
+      const input = document.getElementById('password-input');
+      const password = input.value;
+      if (!password) return;
+
+      const btn = document.getElementById('login-btn');
+      const err = document.getElementById('auth-error');
+      btn.textContent = 'Signing in…';
+      btn.disabled = true;
+      err.style.display = 'none';
+
+      try {
+        await apiFetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        input.value = '';
+        showAdmin();
+      } catch (e) {
+        err.textContent = e.message;
+        err.style.display = 'block';
+      } finally {
+        btn.textContent = 'Sign in';
+        btn.disabled = false;
       }
-      await writeGitHubPosts(ghPosts, sha);
     }
 
-    // Remove a single post from GitHub by id
-    async function removePostFromGitHub(id) {
-      const { posts: ghPosts, sha } = await readGitHubPosts();
-      await writeGitHubPosts(ghPosts.filter(p => p.id !== id), sha);
-    }
-
-    // Legacy alias used by syncAllToGitHub — merges local into GitHub
-    async function pushPostsJson(posts) {
-      await mergePostsToGitHub(posts);
+    async function logout() {
+      if (isDirty && !confirm('You have unsaved changes. Log out anyway?')) return;
+      try { await apiFetch('/api/logout', { method: 'POST' }); } catch {}
+      isDirty = false;
+      publishedPosts = [];
+      draftPosts = [];
+      showAuth();
     }
 
     // ════════════════════════════════
-    //  LOCAL STORAGE (drafts + all posts for editor)
+    //  STATE SYNC (GitHub via Worker)
     // ════════════════════════════════
-    function getPosts() {
-      try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
-      catch { return []; }
+    function allEditorPosts() {
+      const live = publishedPosts.map(p => ({ ...p, draft: false }));
+      const drafts = draftPosts.map(p => ({ ...p, draft: true }));
+      return [...drafts, ...live].sort((a, b) => b.date.localeCompare(a.date));
     }
 
-    function savePosts(posts) {
-      localStorage.setItem(STORE_KEY, JSON.stringify(posts));
+    function setStatus(id, text, color, autoHideMs = 0) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.style.color = color;
+      el.style.display = 'block';
+      if (autoHideMs) {
+        clearTimeout(el._hideTimer);
+        el._hideTimer = setTimeout(() => { el.style.display = 'none'; }, autoHideMs);
+      }
     }
 
+    async function loadState() {
+      const refreshBtn = document.getElementById('refresh-btn');
+      const listEl = document.getElementById('admin-post-list');
+      if (refreshBtn) { refreshBtn.disabled = true; refreshBtn.textContent = 'Loading…'; }
+      if (!publishedPosts.length && !draftPosts.length) {
+        listEl.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">Loading posts from GitHub…</div>';
+      }
+      try {
+        const data = await apiFetch('/api/state');
+        publishedPosts = Array.isArray(data.posts) ? data.posts : [];
+        draftPosts = Array.isArray(data.drafts) ? data.drafts : [];
+        if (data.bio && typeof data.bio === 'object') {
+          currentBio = Object.assign({}, DEFAULT_BIO, data.bio);
+        }
+        renderAdminList();
+        loadBioIntoForm();
+        const msgEl = document.getElementById('sync-msg');
+        if (msgEl) msgEl.style.display = 'none';
+      } catch (e) {
+        if (e.message !== 'Unauthorized') {
+          setStatus('sync-msg', '✗ Could not load from GitHub: ' + e.message, 'var(--danger)');
+        }
+      } finally {
+        if (refreshBtn) { refreshBtn.disabled = false; refreshBtn.textContent = '↻ Refresh'; }
+      }
+    }
+
+    // ════════════════════════════════
+    //  IMAGES (paste or file picker)
+    // ════════════════════════════════
     function uid() {
       return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     }
 
-    const IMAGE_TYPES = {
-      'image/png': 'png',
-      'image/jpeg': 'jpg',
-      'image/gif': 'gif',
-      'image/webp': 'webp'
-    };
-    let pendingImageUploads = 0;
-
-    async function uploadPastedImage(file) {
-      const ext = IMAGE_TYPES[file.type];
-      if (!ext) throw new Error('Paste a PNG, JPEG, GIF, or WebP image.');
-      if (file.size > 5 * 1024 * 1024) throw new Error('Images must be 5 MB or smaller.');
-
-      const base64 = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result.split(',')[1]);
-        reader.onerror = () => reject(new Error('Could not read the pasted image.'));
-        reader.readAsDataURL(file);
-      });
-
-      const cfg = getCfg();
-      const filename = `${uid()}.${ext}`;
-      const directory = cfg.path.slice(0, cfg.path.lastIndexOf('/') + 1);
-      const path = `${directory}images/blog/${filename}`;
-      const res = await ghPut(
-        `/repos/${cfg.owner}/${cfg.repo}/contents/${path}`,
-        base64, null, `Add blog image ${filename}`, true
-      );
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.message || `GitHub ${res.status}`);
+    async function uploadImageFile(file) {
+      if (!IMAGE_TYPES.includes(file.type)) {
+        throw new Error('Upload a PNG, JPEG, GIF, or WebP image.');
       }
-      return `images/blog/${filename}`;
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error('Images must be 5 MB or smaller.');
+      }
+      const formData = new FormData();
+      formData.append('image', file);
+      const data = await apiFetch('/api/images', { method: 'POST', body: formData });
+      previewImageMap.set(data.url, data.previewUrl);
+      return data.url;
     }
 
-    document.getElementById('md-editor').addEventListener('paste', async event => {
-      const files = Array.from(event.clipboardData?.items || [])
-        .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
-        .map(item => item.getAsFile())
-        .filter(Boolean);
+    async function insertUploadedImages(files) {
       if (!files.length) return;
-      event.preventDefault();
-
-      const editor = event.currentTarget;
+      const editor = document.getElementById('md-editor');
       const msg = document.getElementById('image-upload-msg');
       const markers = files.map(() => `<!-- image-upload-${uid()} -->`);
       editor.setRangeText(markers.join('\n\n'), editor.selectionStart, editor.selectionEnd, 'end');
+      markDirty();
       updatePreview();
       pendingImageUploads += files.length;
 
@@ -403,13 +327,13 @@
         msg.textContent = `Uploading image ${i + 1} of ${files.length}…`;
         msg.style.color = 'var(--muted)';
         try {
-          const url = await uploadPastedImage(files[i]);
+          const url = await uploadImageFile(files[i]);
           const start = editor.value.indexOf(markers[i]);
           if (start !== -1) {
             editor.setRangeText(`![Pasted image](${url})`, start, start + markers[i].length, 'preserve');
             updatePreview();
           }
-          msg.textContent = 'Image uploaded. It will appear on the live site after deployment.';
+          msg.textContent = 'Image uploaded to GitHub and ready in preview.';
           msg.style.color = '#6ee7b7';
         } catch (error) {
           const start = editor.value.indexOf(markers[i]);
@@ -421,178 +345,178 @@
           pendingImageUploads--;
         }
       }
+    }
+
+    document.getElementById('md-editor').addEventListener('paste', event => {
+      const files = Array.from(event.clipboardData?.items || [])
+        .filter(item => item.kind === 'file' && item.type.startsWith('image/'))
+        .map(item => item.getAsFile())
+        .filter(Boolean);
+      if (!files.length) return;
+      event.preventDefault();
+      insertUploadedImages(files);
     });
 
+    document.getElementById('image-file-input').addEventListener('change', event => {
+      const files = Array.from(event.currentTarget.files || []);
+      event.currentTarget.value = '';
+      if (files.length) insertUploadedImages(files);
+    });
+
+    // ════════════════════════════════
+    //  PREVIEW & FORM HELPERS
+    // ════════════════════════════════
     function fmtDate(iso) {
       return new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { year:'numeric', month:'long', day:'numeric' });
     }
 
     function setTodayDate() {
-      if (!document.getElementById('post-date').value)
+      if (!document.getElementById('post-date').value) {
         document.getElementById('post-date').value = new Date().toISOString().slice(0, 10);
+      }
     }
 
-    // ════════════════════════════════
-    //  PREVIEW
-    // ════════════════════════════════
+    function markDirty() {
+      isDirty = true;
+    }
+
+    window.addEventListener('beforeunload', event => {
+      if (!isDirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
+
+    function rewritePreviewImages(container) {
+      container.querySelectorAll('img').forEach(img => {
+        const src = img.getAttribute('src') || '';
+        if (previewImageMap.has(src)) {
+          img.src = previewImageMap.get(src);
+        } else if (/^images\/blog\/[a-z0-9_-]+\.(png|jpg|gif|webp)$/i.test(src)) {
+          img.addEventListener('error', () => {
+            img.src = '/api/' + src;
+          }, { once: true });
+        }
+      });
+    }
+
     function updatePreview() {
       const title = document.getElementById('post-title').value || 'Title preview';
       const date  = document.getElementById('post-date').value;
       const body  = document.getElementById('md-editor').value;
       document.getElementById('preview-title').textContent = title;
       document.getElementById('preview-date').textContent  = date ? fmtDate(date) : 'No date';
-      document.getElementById('preview-body').innerHTML    = body
-        ? marked.parse(body)
-        : '<span style="color:var(--muted)">Start writing to see preview…</span>';
-    }
-
-    // ════════════════════════════════
-    //  SAVE / PUBLISH
-    // ════════════════════════════════
-    async function savePost(forceDraft) {
-      if (pendingImageUploads) { alert('Please wait for image uploads to finish.'); return; }
-      const title  = document.getElementById('post-title').value.trim();
-      const date   = document.getElementById('post-date').value;
-      const body   = document.getElementById('md-editor').value.trim();
-      const editId = document.getElementById('edit-id').value;
-      const draft  = typeof forceDraft === 'boolean' ? forceDraft : false;
-
-      if (!title) { alert('Please add a title.'); return; }
-      if (!date)  { alert('Please select a date.'); return; }
-      if (!body)  { alert('Post body is empty.'); return; }
-
-      // Update localStorage
-      const posts = getPosts();
-      if (editId) {
-        const idx = posts.findIndex(p => p.id === editId);
-        if (idx > -1) posts[idx] = { ...posts[idx], title, date, body, draft };
+      const previewEl = document.getElementById('preview-body');
+      if (body) {
+        previewEl.innerHTML = marked.parse(body);
+        rewritePreviewImages(previewEl);
       } else {
-        posts.push({ id: uid(), title, date, body, draft });
-      }
-      savePosts(posts);
-
-      const msg = document.getElementById('save-msg');
-
-      if (draft) {
-        // Saving as draft — also remove from GitHub if it was previously live
-        const btn = document.getElementById('publish-btn');
-        const wasLive = editId && (() => {
-          // check if this id exists in GitHub by attempting remove
-          return true; // always attempt; removePostFromGitHub is safe if not present
-        })();
-
-        if (editId) {
-          btn.disabled = true;
-          msg.textContent = 'Removing from GitHub…';
-          msg.style.color = '#fbbf24';
-          msg.style.display = 'block';
-          try {
-            await removePostFromGitHub(editId);
-          } catch(e) {
-            msg.textContent = '✗ Failed to remove from GitHub: ' + e.message;
-            msg.style.color = '#f87171';
-            msg.style.display = 'block';
-            btn.disabled = false;
-            setTimeout(() => { msg.style.display = 'none'; }, 5000);
-            resetForm();
-            renderAdminList();
-            return;
-          }
-          btn.disabled = false;
-        }
-
-        msg.textContent = 'Draft saved!';
-        msg.style.color = '#fbbf24';
-        msg.style.display = 'block';
-        setTimeout(() => { msg.style.display = 'none'; }, 2500);
-        resetForm();
-        renderAdminList();
-        return;
-      }
-
-      // Publish — push to GitHub
-      const btn = document.getElementById('publish-btn');
-      btn.disabled = true;
-      btn.textContent = 'Publishing…';
-      msg.style.display = 'none';
-
-      try {
-        // Merge only this post into GitHub (safe — won't touch other posts)
-        const { id: postId } = editId ? posts.find(p => p.id === editId) || {} : posts[posts.length - 1];
-        const postToPublish = posts.find(p => p.id === (editId || posts[posts.length - 1].id));
-        await mergePostsToGitHub([{ id: postToPublish.id, title, date, body }]);
-        msg.textContent = '✓ Published to GitHub!';
-        msg.style.color = '#6ee7b7';
-        msg.style.display = 'block';
-        setTimeout(() => { msg.style.display = 'none'; }, 3000);
-        resetForm();
-        renderAdminList();
-      } catch (e) {
-        msg.textContent = '✗ ' + e.message;
-        msg.style.color = '#f87171';
-        msg.style.display = 'block';
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '✓ Publish';
+        previewEl.innerHTML = '<span style="color:var(--muted)">Start writing to see preview…</span>';
       }
     }
 
-    // ════════════════════════════════
-    //  FORM HELPERS
-    // ════════════════════════════════
-    function resetForm() {
-      document.getElementById('edit-id').value      = '';
-      document.getElementById('post-title').value   = '';
-      document.getElementById('md-editor').value    = '';
-      setTodayDate();
+    function resetForm(confirmIfDirty = false) {
+      if (confirmIfDirty && isDirty && !confirm('Clear unsaved changes in the editor?')) return;
+      document.getElementById('edit-id').value    = '';
+      document.getElementById('post-title').value = '';
+      document.getElementById('post-date').value  = new Date().toISOString().slice(0, 10);
+      document.getElementById('md-editor').value  = '';
+      document.getElementById('image-upload-msg').textContent = '';
+      isDirty = false;
       updatePreview();
     }
 
     function editPost(id) {
-      const post = getPosts().find(p => p.id === id);
+      if (isDirty && !confirm('Discard your unsaved changes and edit this post?')) return;
+      const post = allEditorPosts().find(p => p.id === id);
       if (!post) return;
       document.getElementById('edit-id').value    = post.id;
       document.getElementById('post-title').value = post.title;
       document.getElementById('post-date').value  = post.date;
       document.getElementById('md-editor').value  = post.body;
+      isDirty = false;
       updatePreview();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    async function deletePost(id) {
-      const post = getPosts().find(p => p.id === id);
-      if (!post) return;
-      if (!confirm(`Delete "${post.title}"? This cannot be undone.`)) return;
+    // ════════════════════════════════
+    //  SAVE / PUBLISH / DELETE
+    // ════════════════════════════════
+    async function savePost(draft) {
+      if (pendingImageUploads) { alert('Please wait for image uploads to finish.'); return; }
+      const title  = document.getElementById('post-title').value.trim();
+      const date   = document.getElementById('post-date').value;
+      const body   = document.getElementById('md-editor').value.trim();
+      const editId = document.getElementById('edit-id').value;
 
-      const posts = getPosts().filter(p => p.id !== id);
-      savePosts(posts);
-      if (document.getElementById('edit-id').value === id) resetForm();
-      renderAdminList();
+      if (!title) { alert('Please add a title.'); return; }
+      if (!date)  { alert('Please select a date.'); return; }
+      if (!body)  { alert('Post body is empty.'); return; }
 
-      if (!post.draft) {
-        // Also remove from GitHub
-        const msg = document.getElementById('save-msg');
-        msg.textContent = 'Updating GitHub…';
-        msg.style.color = '#fbbf24';
-        msg.style.display = 'block';
-        try {
-          await removePostFromGitHub(id);
-          msg.textContent = '✓ Deleted from GitHub.';
-          msg.style.color = '#6ee7b7';
-        } catch (e) {
-          msg.textContent = '✗ ' + e.message;
-          msg.style.color = '#f87171';
+      const pubBtn = document.getElementById('publish-btn');
+      const draftBtn = document.getElementById('draft-btn');
+      pubBtn.disabled = true;
+      draftBtn.disabled = true;
+      pubBtn.textContent = draft ? '✓ Publish' : 'Publishing…';
+      draftBtn.textContent = draft ? 'Saving…' : 'Save Draft';
+      setStatus('save-msg', draft ? 'Saving draft to GitHub…' : 'Publishing to GitHub…', 'var(--muted)');
+
+      try {
+        const data = await apiFetch('/api/posts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: editId || undefined, title, date, body, draft }),
+        });
+        publishedPosts = data.posts;
+        draftPosts = data.drafts;
+        isDirty = false;
+        renderAdminList();
+        resetForm();
+        setStatus(
+          'save-msg',
+          draft
+            ? '✓ Draft saved privately to GitHub (accessible from any device).'
+            : '✓ Published! It will appear on the live blog in ~15–30 seconds.',
+          draft ? '#fbbf24' : '#6ee7b7',
+          5000
+        );
+      } catch (e) {
+        if (e.message !== 'Unauthorized') {
+          setStatus('save-msg', '✗ ' + e.message, 'var(--danger)');
         }
-        setTimeout(() => { msg.style.display = 'none'; }, 3000);
+      } finally {
+        pubBtn.disabled = false;
+        draftBtn.disabled = false;
+        pubBtn.textContent = '✓ Publish';
+        draftBtn.textContent = 'Save Draft';
+      }
+    }
+
+    async function deletePost(id) {
+      const post = allEditorPosts().find(p => p.id === id);
+      if (!post) return;
+      if (!confirm(`Delete "${post.title}"? This removes it from GitHub too.`)) return;
+
+      setStatus('save-msg', 'Deleting from GitHub…', '#fbbf24');
+      try {
+        const data = await apiFetch('/api/posts/' + encodeURIComponent(id), { method: 'DELETE' });
+        publishedPosts = data.posts;
+        draftPosts = data.drafts;
+        if (document.getElementById('edit-id').value === id) resetForm();
+        renderAdminList();
+        setStatus('save-msg', '✓ Deleted from GitHub.', '#6ee7b7', 3500);
+      } catch (e) {
+        if (e.message !== 'Unauthorized') {
+          setStatus('save-msg', '✗ ' + e.message, 'var(--danger)');
+        }
       }
     }
 
     function escHtml(s) {
-      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
     function renderAdminList() {
-      const posts = getPosts().sort((a, b) => b.date.localeCompare(a.date));
+      const posts = allEditorPosts();
       const el = document.getElementById('admin-post-list');
       if (!posts.length) {
         el.innerHTML = '<div style="color:var(--muted);font-size:0.85rem;">No posts yet.</div>';
@@ -606,8 +530,8 @@
             : '<span style="font-size:0.72rem;background:#0a2a1a;color:#6ee7b7;border:1px solid #1a5a3a;border-radius:4px;padding:0.1rem 0.4rem;">live</span>'}
           <small>${fmtDate(p.date)}</small>
           <div class="item-actions">
-            <button class="edit-btn" onclick="editPost('${p.id}')">Edit</button>
-            <button class="del-btn"  onclick="deletePost('${p.id}')">Del</button>
+            <button class="edit-btn" onclick="editPost('${escHtml(p.id)}')">Edit</button>
+            <button class="del-btn" onclick="deletePost('${escHtml(p.id)}')">Del</button>
           </div>
         </div>
       `).join('');
@@ -617,94 +541,52 @@
     //  TABS
     // ════════════════════════════════
     function switchTab(tab) {
-      ['posts','bio','settings'].forEach(t => {
+      ['posts','bio'].forEach(t => {
         document.getElementById('panel-' + t).style.display = t === tab ? '' : 'none';
         document.getElementById('tab-' + t).classList.toggle('active', t === tab);
       });
-      if (tab === 'bio')      loadBioIntoForm();
-      if (tab === 'settings') loadSettingsIntoForm();
+      if (tab === 'bio') loadBioIntoForm();
     }
 
     // ════════════════════════════════
     //  BIO
     // ════════════════════════════════
-    const DEFAULT_BIO = {
-      name:    'Jean Yvens Alberus',
-      tagline: 'Data Scientist — ML · Deep Learning · MLOps · AWS',
-      body:    "In the realm of Data Science and Machine Learning, my journey began with a deep dive into genomic data mining during my master's program. Equipped with Python and SQL proficiency, I'm passionate about crafting intelligent systems that drive impactful results. I thrive on challenges and am excited to keep pushing the boundaries of what's possible in Data Science."
-    };
-
     function loadBioIntoForm() {
-      const bio = JSON.parse(localStorage.getItem(BIO_KEY) || 'null') || DEFAULT_BIO;
-      document.getElementById('bio-name-input').value    = bio.name;
-      document.getElementById('bio-tagline-input').value = bio.tagline;
-      document.getElementById('bio-body-input').value    = bio.body;
+      document.getElementById('bio-name-input').value    = currentBio.name || '';
+      document.getElementById('bio-tagline-input').value = currentBio.tagline || '';
+      document.getElementById('bio-body-input').value    = currentBio.body || '';
     }
 
-    function saveBio() {
+    async function saveBio() {
       const bio = {
         name:    document.getElementById('bio-name-input').value.trim(),
         tagline: document.getElementById('bio-tagline-input').value.trim(),
-        body:    document.getElementById('bio-body-input').value.trim()
+        body:    document.getElementById('bio-body-input').value.trim(),
       };
       if (!bio.name || !bio.body) { alert('Name and bio cannot be empty.'); return; }
-      localStorage.setItem(BIO_KEY, JSON.stringify(bio));
-      const msg = document.getElementById('bio-save-msg');
-      msg.style.display = 'block';
-      setTimeout(() => { msg.style.display = 'none'; }, 2500);
-    }
 
-    // ════════════════════════════════
-    //  SETTINGS
-    // ════════════════════════════════
-    function loadSettingsIntoForm() {
-      const cfg = getCfg();
-      document.getElementById('cfg-owner').value  = cfg.owner;
-      document.getElementById('cfg-repo').value   = cfg.repo;
-      document.getElementById('cfg-branch').value = cfg.branch;
-      document.getElementById('cfg-path').value   = cfg.path;
-      document.getElementById('cfg-pat').value    = cfg.pat || '';
-    }
-
-    function saveSettings() {
-      const cfg = {
-        owner:  document.getElementById('cfg-owner').value.trim(),
-        repo:   document.getElementById('cfg-repo').value.trim(),
-        branch: document.getElementById('cfg-branch').value.trim(),
-        path:   document.getElementById('cfg-path').value.trim(),
-        pat:    document.getElementById('cfg-pat').value.trim()
-      };
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-      const msg = document.getElementById('cfg-msg');
-      msg.style.display = 'block';
-      setTimeout(() => { msg.style.display = 'none'; }, 2500);
-    }
-    // ── Sync all live posts to GitHub ──
-    async function syncAllToGitHub() {
-      const published = getPosts().filter(p => !p.draft);
-      if (!published.length) { alert('No published posts to sync.'); return; }
-
-      const btn = document.getElementById('sync-btn');
-      const msg = document.getElementById('sync-msg');
+      const btn = document.getElementById('bio-save-btn');
       btn.disabled = true;
-      btn.textContent = 'Syncing…';
-      msg.style.display = 'none';
-
+      btn.textContent = 'Saving…';
       try {
-        await pushPostsJson(published);
-        msg.textContent = `✓ ${published.length} post${published.length > 1 ? 's' : ''} synced to GitHub.`;
-        msg.style.color = '#6ee7b7';
-        msg.style.display = 'block';
-        setTimeout(() => { msg.style.display = 'none'; }, 4000);
+        const data = await apiFetch('/api/bio', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(bio),
+        });
+        currentBio = data.bio;
+        setStatus('bio-save-msg', '✓ Bio saved to GitHub! Live in ~15–30 seconds.', '#6ee7b7', 4500);
       } catch (e) {
-        msg.textContent = '✗ ' + e.message;
-        msg.style.color = '#f87171';
-        msg.style.display = 'block';
+        if (e.message !== 'Unauthorized') {
+          setStatus('bio-save-msg', '✗ ' + e.message, 'var(--danger)');
+        }
       } finally {
         btn.disabled = false;
-        btn.textContent = '↑ Sync to GitHub';
+        btn.textContent = '✓ Save Bio';
       }
     }
+
+    checkSession();
   </script>
 </body>
 </html>

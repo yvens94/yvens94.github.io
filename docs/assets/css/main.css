@@ -455,6 +455,21 @@ input:focus, textarea:focus { border-color: var(--accent); }
   min-height: 340px;
 }
 
+.editor-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+
+.upload-img-btn {
+  padding: 0.25rem 0.65rem;
+  font-size: 0.74rem;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
 .editor-hint,
 .image-upload-msg {
   color: var(--muted);
@@ -566,6 +581,7 @@ input:focus, textarea:focus { border-color: var(--accent); }
 .auth-box h2 { color: #fff; margin-bottom: 0.5rem; font-size: 1.2rem; }
 .auth-box p { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; }
 .auth-error { color: var(--danger); font-size: 0.82rem; margin-top: 0.5rem; display: none; }
+.auth-note { color: #fbbf24; font-size: 0.78rem; margin-top: 0.8rem; line-height: 1.4; display: none; }
 
 /* ===== RESPONSIVE ===== */
 @media (max-width: 680px) {
