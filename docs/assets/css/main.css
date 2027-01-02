@@ -174,37 +174,6 @@ header nav a.nav-active {
   line-height: 1.5;
 }
 
-.quick-facts {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  padding: 1rem 0;
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  font-size: 0.85rem;
-}
-
-.quick-facts li {
-  display: grid;
-  grid-template-columns: 72px 1fr;
-  gap: 0.6rem;
-  align-items: baseline;
-}
-
-.quick-facts .fact-label {
-  color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-.quick-facts .fact-value {
-  color: var(--text);
-  line-height: 1.4;
-}
-
 .rail-nav {
   display: flex;
   flex-wrap: wrap;
@@ -301,7 +270,7 @@ header nav a.nav-active {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3.25rem;
+  gap: 2.25rem;
 }
 
 .content-section {
@@ -313,13 +282,13 @@ header nav a.nav-active {
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.15rem;
-  padding-bottom: 0.7rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.55rem;
   border-bottom: 1px solid var(--border);
 }
 
 .section-heading-row h2 {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.09em;
@@ -336,20 +305,20 @@ header nav a.nav-active {
 .about-body {
   display: flex;
   flex-direction: column;
-  gap: 1.05rem;
-  max-width: 68ch;
+  gap: 0.7rem;
+  max-width: 72ch;
 }
 
 .about-body p {
   color: var(--text-soft);
-  font-size: 1rem;
-  line-height: 1.78;
+  font-size: 0.88rem;
+  line-height: 1.62;
 }
 
 .about-body p:first-child {
   color: var(--text);
-  font-size: 1.08rem;
-  line-height: 1.7;
+  font-size: 0.94rem;
+  line-height: 1.58;
 }
 
 /* ===== BLOG SECTION ===== */
@@ -831,5 +800,4 @@ input:focus, textarea:focus { border-color: var(--border-strong); }
   .modal-content { padding: 1.4rem 1.25rem 2rem; }
   .modal-toolbar { padding: 0.75rem 1.1rem; }
   .post-card { padding: 1rem 1.1rem; }
-  .quick-facts li { grid-template-columns: 1fr; gap: 0.1rem; }
 }
