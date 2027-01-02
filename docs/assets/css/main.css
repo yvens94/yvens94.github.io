@@ -265,6 +265,13 @@ header nav a.nav-active {
 .socials a[href*="facebook"]:hover   { background: #1877F2; border-color: #1877F2; color: #fff; }
 .socials a[href*="threads"]:hover    { background: #000; border-color: #555; color: #fff; }
 
+.disclaimer {
+  margin-top: 0.85rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
 /* ===== MAIN COLUMN ===== */
 .content-column {
   min-width: 0;
